@@ -12,8 +12,8 @@ export default async function SourcesPage() {
 
   return (
     <div className="space-y-6">
-      <section>
-        <h1 className="text-3xl font-bold tracking-tight">Quellen</h1>
+      <section className="glass-panel reveal-up space-y-2 p-5">
+        <h1 className="font-display text-3xl font-semibold tracking-tight">Quellen</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           Übersicht aller aktivierten Feeds inklusive Artikelvolumen und letzter
           Aktivität.
@@ -21,10 +21,14 @@ export default async function SourcesPage() {
       </section>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {sources.map((source) => (
-          <Card key={source.id} className="bg-white/80 dark:bg-slate-950/50">
+        {sources.map((source, index) => (
+          <Card
+            key={source.id}
+            className="reveal-up bg-white/80 hover:-translate-y-1 hover:shadow-lg dark:bg-slate-950/50"
+            style={{ animationDelay: `${Math.min(index * 35, 300)}ms` }}
+          >
             <CardHeader>
-              <CardTitle className="flex items-center justify-between gap-3 text-lg">
+              <CardTitle className="font-display flex items-center justify-between gap-3 text-lg">
                 <span>{source.name}</span>
                 <span className="text-muted-foreground text-sm font-normal">
                   {source._count.articles} Artikel

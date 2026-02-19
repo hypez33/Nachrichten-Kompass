@@ -42,8 +42,10 @@ export default async function CategoryPage(props: {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Kategorie: {category}</h1>
+      <section className="glass-panel reveal-up space-y-2 p-5">
+        <h1 className="font-display text-3xl font-semibold tracking-tight">
+          Kategorie: {category}
+        </h1>
         <p className="text-muted-foreground text-sm">
           Gefilterte Nachrichten aus allen aktiven Quellen.
         </p>
@@ -63,8 +65,8 @@ export default async function CategoryPage(props: {
         <p className="text-muted-foreground">Keine Treffer in dieser Kategorie.</p>
       ) : (
         <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
-          {feed.articles.map((article) => (
-            <ArticleCard key={article.id} article={article} />
+          {feed.articles.map((article, index) => (
+            <ArticleCard key={article.id} article={article} index={index} />
           ))}
         </div>
       )}

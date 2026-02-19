@@ -35,12 +35,12 @@ export default async function SourceDetailPage(props: {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">{source.name}</h1>
+      <section className="glass-panel reveal-up space-y-2 p-5">
+        <h1 className="font-display text-3xl font-semibold tracking-tight">{source.name}</h1>
         <p className="text-muted-foreground text-sm">Feed: {source.feedUrl}</p>
       </section>
 
-      <form className="flex max-w-xl items-center gap-2">
+      <form className="glass-panel flex max-w-xl items-center gap-2 p-3">
         <Input name="q" defaultValue={query} placeholder="Titel durchsuchen" />
         <input type="hidden" name="page" value="1" />
         <Button type="submit" variant="outline">
@@ -52,8 +52,8 @@ export default async function SourceDetailPage(props: {
         <p className="text-muted-foreground">Keine Artikel für diese Quelle gefunden.</p>
       ) : (
         <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
-          {feed.articles.map((article) => (
-            <ArticleCard key={article.id} article={article} />
+          {feed.articles.map((article, index) => (
+            <ArticleCard key={article.id} article={article} index={index} />
           ))}
         </div>
       )}
