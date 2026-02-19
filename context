@@ -1,0 +1,392 @@
+Alles klar — hier ist der aktualisierte Codex-Prompt auf Next.js 16 (neueste) + App Router. Copy/Paste 1:1 in Codex.
+
+Baue in Visual Studio Code ein vollständiges Projekt für eine moderne deutsche News-Aggregator-Website (ähnlich „MSN News“, aber unabhängig) mit Next.js 16 (neueste Version) App Router + TypeScript + Tailwind + shadcn/ui + Prisma + SQLite.
+
+Ziel: News aus dem deutschsprachigen Raum aus vielen Quellen anzeigen, bevorzugt Quellen mit Kommentarfunktion. Zu jeder News soll (wenn vorhanden) ein Link zur Kommentar-Seite angezeigt werden.
+
+RECHTLICH / TECHNISCH WICHTIG:
+
+Kein Scraping kompletter Artikelinhalte (Copyright/Paywalls/ToS). Nutze RSS/Atom-Feeds oder offizielle APIs.
+
+Speichere nur Metadaten: title, summary/teaser (falls vorhanden), imageUrl (falls vorhanden), source, publishedAt, category, tags, originalUrl, commentUrl (optional).
+
+Zeige niemals Fulltext, sondern verlinke sauber zur Originalquelle.
+
+Implementiere robuste Normalisierung: entferne Tracking-Params (utm_*, gclid, fbclid etc.), canonicalize URLs.
+
+STACK / SETUP:
+
+Next.js 16 App Router, TypeScript, ESLint, Prettier
+
+Tailwind + shadcn/ui (Button, Card, Badge, Input, Skeleton, Dialog, Select)
+
+Prisma + SQLite
+
+.env.example + sichere ENV Validierung (zod)
+
+Saubere Ordnerstruktur: src/app, src/lib, src/server, src/components
+
+DATENMODELL (Prisma):
+
+Source: id, name, baseUrl, feedUrl, language ('de'), categories (string[]), hasComments (bool), commentUrlPattern (string|null), enabled (bool), fetchIntervalMinutes (int), createdAt
+
+Article: id, sourceId, title, url (unique), commentUrl (nullable), publishedAt, author (nullable), summary (nullable), imageUrl (nullable), category (nullable), tags (string[]), guidOrHash, createdAt
+
+FetchLog: id, sourceId, status, fetchedAt, itemsFound, itemsInserted, errorMessage
+
+INGESTION / AGGREGATION:
+
+Implementiere serverseitigen Feed-Fetcher (Node) der RSS/Atom robust parst (z.B. feedparser oder fast-xml-parser + eigene Normalisierung).
+
+Deduping über url + guidOrHash (hash aus normalized title+date+source).
+
+Kategorie-Heuristik: Keyword-Mapping (Politik/Wirtschaft/Sport/Tech/Entertainment/Regional) auf Title+Summary.
+
+Caching: DB + Next.js revalidate / caching sinnvoll nutzen.
+
+Scheduling:
+
+Lokal: npm run ingest zieht alle enabled Sources.
+
+Zusätzlich: Route Handler POST /api/ingest geschützt via INGEST_TOKEN.
+
+Cron-ready (README erklärt Vercel Cron/Server Cron).
+
+Rate limiting + Backoff pro Source, ordentliche Logs.
+
+KOMMENTAR-LINK:
+
+Wenn Feed commentUrl liefert: übernehmen.
+
+Wenn nicht: wenn Source commentUrlPattern gesetzt ist, versuche daraus commentUrl abzuleiten (nur sichere string templates, kein Scraping).
+
+UI zeigt „Kommentare“-Button nur wenn commentUrl existiert.
+
+SEED STARTLISTE:
+
+Erstelle prisma/seed.ts mit mindestens 12 seriösen deutschsprachigen Feeds (ÖR + große Zeitungen + Tech + ggf. regional).
+
+Markiere hasComments=true dort, wo Kommentare typischerweise existieren (aber Button nur wenn commentUrl wirklich vorhanden/ableitbar).
+
+Keine unseriösen Content-Farmen.
+
+UI/UX:
+
+Startseite: „Top Stories“ + „Latest“ (Pagination oder Infinite Scroll), Filter nach Kategorie & Quelle, Suche über Titel.
+
+Article Card: Quelle/Logo (Initialen fallback), Zeit, Titel, Teaser, Bild, Buttons: „Zum Artikel“, optional „Kommentare“.
+
+Quellen-Seite: Quelle + deren Artikel.
+
+Kategorien-Seiten.
+
+Dark Mode Toggle, responsive, Skeleton loading.
+
+ADMIN (minimal, ENV-geschützt):
+
+Admin-Seite (Basic Auth via ENV oder simple password gate) zum Verwalten von Sources: enable/disable, feedUrl, hasComments, commentUrlPattern, fetchIntervalMinutes.
+
+Validierung & Fehleranzeigen sauber.
+
+QUALITÄT:
+
+Tests (vitest) für URL-Normalisierung, deduping, category mapping.
+
+README: Setup, env, prisma migrate, seed, ingest lokal, ingest via cron, rechtliche Hinweise (nur Metadaten/Links).
+
+Stelle sicher: npm install, npx prisma migrate dev, npm run seed, npm run ingest, npm run dev funktioniert.
+
+DELIVERABLE:
+
+Erstelle das komplette Repo mit allen Dateien.
+
+Keine Diffs, keine langen Erklärtexte außerhalb des Projekts: implementiere direkt.
+
+Am Ende jeder deiner Antworten (auch bei Folgeaufgaben) schreibe exakt: use context7
+
+use context7
+
+
+Worked for 33m 44s
+Projekt vollständig umgesetzt im aktuellen Workspace (/home/silas/news) mit:
+
+Next.js 16 App Router + TypeScript + Tailwind + shadcn/ui
+Prisma + SQLite (inkl. Migration, Seed, Ingestion, Admin, API-Token-Endpoint)
+RSS/Atom-Ingestion mit URL-Normalisierung, Dedupe, Kategorie-Heuristik, Kommentar-Link-Logik, Retry/Backoff, Fetch-Logs
+UI: Top Stories, Latest, Filter, Suche, Pagination, Quellen-/Kategorie-Seiten, Dark Mode, Skeletons
+Tests (Vitest) + README + .env.example
+Verifiziert ausgeführt:
+
+npm install
+npx prisma migrate dev
+npm run seed
+npm run ingest
+npm run lint
+npm run test
+npm run build
+npm run dev (startet erfolgreich auf Port 3000)
+use context7
+
+
+17 files changed
++68
+-49
+Undo
+
+Review
+.gitignore
+eslint.config.mjs
+next.config.ts
+package.json
+postcss.config.mjs
+prisma.config.ts
+prisma/schema.prisma
+prisma/seed.ts
+scripts/ingest.ts
+src/app/admin/actions.ts
+src/app/admin/page.tsx
+src/app/api/ingest/route.ts
+src/app/category/[slug]/page.tsx
+src/components/theme-provider.tsx
+src/components/theme-toggle.tsx
+src/server/category-mapper.ts
+src/server/ingest.ts
+sieht gut aus kannst du noch mehr quellen einfügen aktuell habe ich nur: DER SPIEGEL
+21 Artikel
+Letzte Aktivität: vor etwa 6 Stunden
+
+Feed: https://www.spiegel.de/schlagzeilen/tops/index.rss
+
+Zur Quelle
+Deutschlandfunk
+39 Artikel
+Letzte Aktivität: vor etwa 5 Stunden
+
+Feed: https://www.deutschlandfunk.de/nachrichten-100.rss
+
+Zur Quelle
+FAZ.NET
+80 Artikel
+Letzte Aktivität: vor etwa 5 Stunden
+
+Feed: https://www.faz.net/rss/aktuell/
+
+Zur Quelle
+Golem.de
+39 Artikel
+Letzte Aktivität: vor etwa 5 Stunden
+
+Feed: https://rss.golem.de/rss.php?feed=RSS2.0
+
+Zur Quelle
+Handelsblatt
+52 Artikel
+Letzte Aktivität: vor etwa 5 Stunden
+
+Feed: https://www.handelsblatt.com/contentexport/feed/schlagzeilen
+
+Zur Quelle
+MDR Nachrichten
+53 Artikel
+Letzte Aktivität: vor etwa 5 Stunden
+
+Feed: https://www.mdr.de/nachrichten/index-rss.xml
+
+Zur Quelle
+RND
+103 Artikel
+Letzte Aktivität: vor etwa 5 Stunden
+
+Feed: https://www.rnd.de/arc/outboundfeeds/rss/
+
+Zur Quelle
+Sueddeutsche.de
+15 Artikel
+Letzte Aktivität: vor etwa 5 Stunden
+
+Feed: https://rss.sueddeutsche.de/rss/Topthemen
+
+Zur Quelle
+Tagesschau
+41 Artikel
+Letzte Aktivität: vor etwa 5 Stunden
+
+Feed: https://www.tagesschau.de/xml/rss2
+
+Zur Quelle
+ZDF heute
+176 Artikel
+Letzte Aktivität: vor etwa 5 Stunden
+
+Feed: https://www.zdf.de/rss/zdf/nachrichten
+
+Zur Quelle
+ZEIT ONLINE
+23 Artikel
+Letzte Aktivität: vor etwa 5 Stunden
+
+Feed: https://newsfeed.zeit.de/index
+
+Zur Quelle
+heise online
+157 Artikel
+Letzte Aktivität: vor etwa 5 Stunden
+
+Feed: https://www.heise.de/rss/heise-atom.xml
+
+Zur Quelle
+t3n
+20 Artikel
+Letzte Aktivität: vor etwa 6 Stunden
+
+Feed: https://t3n.de/rss.xml. außerdem mache eine neue seite für internationale news in englisher sprache.
+
+
+Worked for 10m 40s
+Projekt ist aktualisiert.
+
+Quellen stark erweitert: jetzt 26 aktive Feeds (19 deutsch, 7 englisch/international) in seed.ts.
+Neue Seite für internationale News in Englisch: page.tsx (/international).
+Sprachtrennung eingebaut:
+Deutsche Start-/Kategorieansichten filtern auf language = de.
+Internationale Seite filtert auf language = en.
+Implementiert in queries.ts, page.tsx, page.tsx.
+Navigation ergänzt um International in layout.tsx.
+Ingestion robuster gemacht für nicht-string Tags (Fix für NYT/Guardian-Feeds) in ingest.ts.
+Kategorie-Heuristik um englische Keywords erweitert in category-mapper.ts.
+UI-Filter/Pagination unterstützen jetzt optionale englische Labels (filters-bar.tsx, pagination-controls.tsx).
+Verifiziert ausgeführt:
+
+npm run seed
+npm run ingest (alle 26 Quellen erfolgreich verarbeitet)
+npm run lint
+npm run test
+npm run build
+Aktueller Datenstand:
+
+totalSources: 26
+totalArticles: 1681 (de: 1392, en: 289)
+use context7
+
+
+11 files changed
++160
+-20
+Undo
+
+Review
+README.md
+src/app/category/[slug]/page.tsx
+src/app/layout.tsx
+src/app/page.tsx
+src/app/sources/page.tsx
+src/components/filters-bar.tsx
+src/components/pagination-controls.tsx
+src/server/category-mapper.ts
+src/server/ingest.ts
+src/server/queries.ts
+tests/category-map.test.ts
+baue das gui/ui weiter aus mache es schöner, moderner usw. use context7
+
+Ich baue das UI jetzt gezielt weiter aus: visuelles System, Header/Hero, Karten-Look, Micro-Animationen und bessere mobile Bedienung. Ich lese zuerst die zentralen Komponenten und passe sie dann konsistent an.
+
+Explored 12 files
+Read globals.css
+Read layout.tsx
+Read page.tsx
+Read article-card.tsx
+Read filters-bar.tsx
+Read card.tsx
+Read button.tsx
+Read page.tsx
+Read page.tsx
+Read page.tsx
+Read page.tsx
+Read page.tsx
+Ich setze jetzt das neue visuelle Grundsystem um (Typografie, Farben, Hintergründe, Motion, Navigation), danach passe ich die Seiten und Cards darauf an.
+
+Edited file
+globals.css
++117
+-34
+
+Edited file
+layout.tsx
++49
+-26
+
+Edited file
+button.tsx
++11
+-8
+
+Edited file
+card.tsx
++1
+-1
+
+Ich aktualisiere jetzt die Karten-/Filter-Komponenten mit modernerem Look (Glasflächen, bessere Hierarchie, Hover/Motion) und ziehe danach die Seiten auf das neue Layout nach.
+
+Background terminal finished with cat > src/components/article-card.tsx <<'EOF' import { ExternalLink, MessageCircle, Sparkles } from "lucide-react"; import { Badge } from "@/components/ui/badge"; import { Button } from "@/components/ui/button"; import { Card, CardDescription, CardFooter, CardHeader, CardTitle, } from "@/components/ui/card"; import { formatAbsolute, formatRelative } from "@/lib/date"; type ArticleCardProps = { article: { id: string; title: string; url: string; commentUrl: string | null; publishedAt: Date; summary: string | null; imageUrl: string | null; category: string | null; source: { id: string; name: string; }; }; index?: number; }; export function ArticleCard({ article, index = 0 }: ArticleCardProps) { const sourceInitials = article.source.name .split(" ") .slice(0, 2) .map((chunk) => chunk.charAt(0).toUpperCase()) .join(""); const delay = `${Math.min(index * 40, 280)}ms`; return ( <Card className="reveal-up group overflow-hidden border-white/65 bg-white/85 backdrop-blur-md hover:-translate-y-1 hover:shadow-xl dark:bg-slate-950/55" style={{ animationDelay: delay }} > <div className="relative"> {article.imageUrl ? ( <img src={article.imageUrl} alt={article.title} className="h-44 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" /> ) : ( <div className="from-primary/15 via-cyan-300/20 to-accent/25 flex h-44 items-center justify-center bg-gradient-to-br"> <span className="font-display text-3xl font-semibold text-primary/80"> {sourceInitials} </span> </div> )} <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-black/5 to-transparent" /> <div className="absolute right-3 bottom-3 left-3 flex items-center justify-between gap-2"> <Badge variant="secondary" className="bg-black/45 text-white backdrop-blur-sm"> {article.source.name} </Badge> <span className="rounded-full bg-black/45 px-2 py-1 text-[11px] text-white backdrop-blur-sm" title={formatAbsolute(article.publishedAt)} > {formatRelative(article.publishedAt)} </span> </div> </div> <CardHeader className="gap-3 pb-4"> <div className="flex flex-wrap items-center gap-2 text-xs"> {article.category ? ( <Badge variant="outline" className="border-primary/30 text-primary"> {article.category} </Badge> ) : null} <span className="text-muted-foreground inline-flex items-center gap-1"> <Sparkles className="size-3" /> Metadata only </span> </div> <CardTitle className="font-display line-clamp-3 text-xl leading-[1.18]"> {article.title} </CardTitle> {article.summary ? ( <CardDescription className="text-muted-foreground line-clamp-3 text-sm leading-relaxed"> {article.summary} </CardDescription> ) : null} </CardHeader> <CardFooter className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-5"> <Button asChild size="sm"> <a href={article.url} target="_blank" rel="noopener noreferrer"> Zum Artikel <ExternalLink className="size-4" /> </a> </Button> {article.commentUrl ? ( <Button asChild variant="outline" size="sm"> <a href={article.commentUrl} target="_blank" rel="noopener noreferrer"> Kommentare <MessageCircle className="size-4" /> </a> </Button> ) : null} </CardFooter> </Card> ); } EOF
+
+
+Background terminal finished with cat > src/components/filters-bar.tsx <<'EOF' "use client"; import { Search } from "lucide-react"; import { useMemo, useState, useTransition } from "react"; import { usePathname, useRouter } from "next/navigation"; import { Button } from "@/components/ui/button"; import { Input } from "@/components/ui/input"; import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, } from "@/components/ui/select"; const ALL = "__all__"; type FiltersBarLabels = { searchPlaceholder: string; categoryPlaceholder: string; sourcePlaceholder: string; allCategories: string; allSources: string; applyButton: string; resetButton: string; categoryLabels?: Record<string, string>; }; type FiltersBarProps = { categories: string[]; sources: Array<{ id: string; name: string }>; initial: { query: string; category: string; sourceId: string; }; labels?: FiltersBarLabels; }; const DEFAULT_LABELS: FiltersBarLabels = { searchPlaceholder: "Suche im Titel", categoryPlaceholder: "Kategorie", sourcePlaceholder: "Quelle", allCategories: "Alle Kategorien", allSources: "Alle Quellen", applyButton: "Filter anwenden", resetButton: "Zurücksetzen", }; export function FiltersBar({ categories, sources, initial, labels }: FiltersBarProps) { const router = useRouter(); const pathname = usePathname(); const [isPending, startTransition] = useTransition(); const ui = labels ?? DEFAULT_LABELS; const [query, setQuery] = useState(initial.query); const [category, setCategory] = useState(initial.category || ALL); const [sourceId, setSourceId] = useState(initial.sourceId || ALL); const hasFilters = useMemo(() => { return Boolean(query || (category !== ALL && category) || (sourceId !== ALL && sourceId)); }, [query, category, sourceId]); const applyFilters = () => { const searchParams = new URLSearchParams(); if (query.trim()) { searchParams.set("q", query.trim()); } if (category !== ALL) { searchParams.set("category", category); } if (sourceId !== ALL) { searchParams.set("source", sourceId); } searchParams.set("page", "1"); startTransition(() => { const qs = searchParams.toString(); router.push(qs ? `${pathname}?${qs}` : pathname); }); }; const clearFilters = () => { setQuery(""); setCategory(ALL); setSourceId(ALL); startTransition(() => { router.push(pathname); }); }; return ( <div className="glass-panel reveal-up grid gap-4 p-4 md:p-5"> <div className="grid gap-3 lg:grid-cols-[1.2fr_0.9fr_0.9fr_auto]"> <div className="relative"> <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" /> <Input value={query} onChange={(event) => { setQuery(event.target.value); }} placeholder={ui.searchPlaceholder} className="h-10 rounded-xl border-white/70 bg-white/80 pl-9 dark:border-white/10 dark:bg-slate-950/60" /> </div> <Select value={category} onValueChange={setCategory}> <SelectTrigger className="h-10 rounded-xl border-white/70 bg-white/80 dark:border-white/10 dark:bg-slate-950/60"> <SelectValue placeholder={ui.categoryPlaceholder} /> </SelectTrigger> <SelectContent> <SelectItem value={ALL}>{ui.allCategories}</SelectItem> {categories.map((value) => ( <SelectItem key={value} value={value}> {ui.categoryLabels?.[value] ?? value} </SelectItem> ))} </SelectContent> </Select> <Select value={sourceId} onValueChange={setSourceId}> <SelectTrigger className="h-10 rounded-xl border-white/70 bg-white/80 dark:border-white/10 dark:bg-slate-950/60"> <SelectValue placeholder={ui.sourcePlaceholder} /> </SelectTrigger> <SelectContent> <SelectItem value={ALL}>{ui.allSources}</SelectItem> {sources.map((source) => ( <SelectItem key={source.id} value={source.id}> {source.name} </SelectItem> ))} </SelectContent> </Select> <div className="grid grid-cols-2 gap-2 lg:grid-cols-1"> <Button onClick={applyFilters} disabled={isPending} className="w-full"> {ui.applyButton} </Button> <Button variant="outline" onClick={clearFilters} disabled={!hasFilters || isPending} className="w-full" > {ui.resetButton} </Button> </div> </div> </div> ); } EOF
+
+
+Background terminal finished with cat > src/components/pagination-controls.tsx <<'EOF' import Link from "next/link"; import { ArrowLeft, ArrowRight } from "lucide-react"; import { Button } from "@/components/ui/button"; type PaginationControlsProps = { page: number; hasNextPage: boolean; search: { query: string; category: string; sourceId: string; }; basePath?: string; labels?: { previous: string; next: string; page: string; }; }; const DEFAULT_LABELS = { previous: "Vorherige", next: "Nächste", page: "Seite", }; export function PaginationControls({ page, hasNextPage, search, basePath = "/", labels, }: PaginationControlsProps) { const ui = labels ?? DEFAULT_LABELS; const buildHref = (nextPage: number) => { const params = new URLSearchParams(); if (search.query) { params.set("q", search.query); } if (search.category) { params.set("category", search.category); } if (search.sourceId) { params.set("source", search.sourceId); } params.set("page", String(nextPage)); return `${basePath}?${params.toString()}`; }; return ( <div className="glass-panel reveal-up mt-8 flex items-center justify-between gap-3 p-3"> <Button asChild variant="outline" disabled={page <= 1}> <Link href={buildHref(Math.max(1, page - 1))}> <ArrowLeft className="size-4" /> {ui.previous} </Link> </Button> <span className="text-muted-foreground text-sm font-medium"> {ui.page} {page} </span> <Button asChild variant="outline" disabled={!hasNextPage}> <Link href={buildHref(page + 1)}> {ui.next} <ArrowRight className="size-4" /> </Link> </Button> </div> ); } EOF
+
+
+Als nächsten Schritt gestalte ich Start- und International-Seite neu (Hero, Stat-Kacheln, bessere visuelle Hierarchie) und hänge dabei die neuen Card-Animationen ein.
+
+Background terminal finished with cat > src/app/page.tsx <<'EOF' import Link from "next/link"; import { Globe2, Radar, Sparkles } from "lucide-react"; import { ArticleCard } from "@/components/article-card"; import { FiltersBar } from "@/components/filters-bar"; import { LegalDialog } from "@/components/legal-dialog"; import { PaginationControls } from "@/components/pagination-controls"; import { Button } from "@/components/ui/button"; import { categoryToSlug, CATEGORIES } from "@/lib/categories"; import { getCategoryOptions, getEnabledSources, getHomeFeed } from "@/server/queries"; export const revalidate = 180; type SearchParams = Record<string, string | string[] | undefined>; export default async function HomePage(props: { searchParams: SearchParams | Promise<SearchParams>; }) { const searchParams = await Promise.resolve(props.searchParams); const page = toPositiveNumber(single(searchParams.page), 1); const filters = { query: single(searchParams.q) ?? "", category: single(searchParams.category) ?? "", sourceId: single(searchParams.source) ?? "", }; const [sources, categories, feed] = await Promise.all([ getEnabledSources("de"), getCategoryOptions(), getHomeFeed({ page, query: filters.query, category: filters.category, sourceId: filters.sourceId, language: "de", }), ]); return ( <div className="space-y-8"> <section className="glass-panel reveal-up relative overflow-hidden p-5 lg:p-8"> <div className="float-soft from-primary/20 to-accent/20 absolute -top-16 -right-16 size-52 rounded-full bg-gradient-to-br blur-2xl" /> <div className="relative space-y-5"> <div className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/70 px-3 py-1 text-xs font-medium dark:border-white/15 dark:bg-slate-900/70"> <Radar className="text-primary size-3.5" /> Live Feed Deutschland </div> <div className="space-y-3"> <h1 className="font-display max-w-4xl text-4xl leading-[1.06] font-semibold tracking-tight sm:text-5xl"> Nachrichtenlage auf einen Blick. <span className="headline-gradient">Klar, schnell, kuratiert.</span> </h1> <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed sm:text-base"> Unabhängiger Meta-Aggregator für den deutschsprachigen Raum. Volltexte bleiben bei den Originalquellen. Wir zeigen nur Feed-Metadaten, damit du schnell vergleichen und direkt zur Quelle springen kannst. </p> </div> <div className="flex flex-wrap items-center gap-2"> <LegalDialog /> <Button asChild variant="outline"> <Link href="/international"> Internationale News <Globe2 className="size-4" /> </Link> </Button> </div> <div className="grid gap-3 sm:grid-cols-3"> <div className="rounded-xl border border-white/65 bg-white/70 p-3 dark:border-white/10 dark:bg-slate-950/50"> <p className="text-muted-foreground text-xs">Aktive Quellen (DE)</p> <p className="font-display text-2xl font-semibold">{sources.length}</p> </div> <div className="rounded-xl border border-white/65 bg-white/70 p-3 dark:border-white/10 dark:bg-slate-950/50"> <p className="text-muted-foreground text-xs">Treffer im Feed</p> <p className="font-display text-2xl font-semibold">{feed.total}</p> </div> <div className="rounded-xl border border-white/65 bg-white/70 p-3 dark:border-white/10 dark:bg-slate-950/50"> <p className="text-muted-foreground text-xs">Kategorien</p> <p className="font-display text-2xl font-semibold">{CATEGORIES.length}</p> </div> </div> </div> </section> <section className="reveal-up space-y-3" style={{ animationDelay: "80ms" }}> <div className="flex flex-wrap gap-2"> {CATEGORIES.map((category) => ( <Link key={category} href={`/category/${categoryToSlug(category)}`}> <span className="hover:bg-secondary inline-flex cursor-pointer items-center rounded-full border border-white/60 bg-white/70 px-3 py-1.5 text-xs font-medium shadow-sm transition-colors dark:border-white/10 dark:bg-slate-950/45"> <Sparkles className="text-primary mr-1 size-3" /> {category} </span> </Link> ))} </div> </section> <FiltersBar categories={categories} sources={sources} initial={filters} /> <section className="space-y-4"> <h2 className="font-display text-2xl font-semibold tracking-tight">Top Stories</h2> {feed.topStories.length === 0 ? ( <p className="text-muted-foreground">Noch keine Artikel verfügbar.</p> ) : ( <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3"> {feed.topStories.map((article, index) => ( <ArticleCard key={`top-${article.id}`} article={article} index={index} /> ))} </div> )} </section> <section className="space-y-4"> <h2 className="font-display text-2xl font-semibold tracking-tight">Latest</h2> {feed.latest.length === 0 ? ( <p className="text-muted-foreground"> Keine Treffer für die aktuelle Filterkombination. </p> ) : ( <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3"> {feed.latest.map((article, index) => ( <ArticleCard key={`latest-${article.id}`} article={article} index={index} /> ))} </div> )} </section> <PaginationControls page={page} hasNextPage={feed.hasNextPage} search={filters} /> </div> ); } function single(value: string | string[] | undefined): string | undefined { return Array.isArray(value) ? value[0] : value; } function toPositiveNumber(value: string | undefined, fallback: number): number { const parsed = Number(value); if (!Number.isFinite(parsed) || parsed < 1) { return fallback; } return Math.floor(parsed); } EOF
+
+
+Background terminal finished with cat > src/app/international/page.tsx <<'EOF' import Link from "next/link"; import { ArrowLeft, Globe2, Orbit } from "lucide-react"; import { ArticleCard } from "@/components/article-card"; import { FiltersBar } from "@/components/filters-bar"; import { PaginationControls } from "@/components/pagination-controls"; import { CATEGORIES } from "@/lib/categories"; import { getCategoryOptions, getEnabledSources, getHomeFeed } from "@/server/queries"; export const revalidate = 180; type SearchParams = Record<string, string | string[] | undefined>; const EN_CATEGORY_LABELS: Record<string, string> = { Politik: "Politics", Wirtschaft: "Business", Sport: "Sport", Tech: "Tech", Entertainment: "Entertainment", Regional: "Regional", }; export default async function InternationalPage(props: { searchParams: SearchParams | Promise<SearchParams>; }) { const searchParams = await Promise.resolve(props.searchParams); const page = toPositiveNumber(single(searchParams.page), 1); const filters = { query: single(searchParams.q) ?? "", category: single(searchParams.category) ?? "", sourceId: single(searchParams.source) ?? "", }; const [sources, categories, feed] = await Promise.all([ getEnabledSources("en"), getCategoryOptions(), getHomeFeed({ page, query: filters.query, category: filters.category, sourceId: filters.sourceId, language: "en", }), ]); return ( <div className="space-y-8"> <section className="glass-panel reveal-up relative overflow-hidden p-5 lg:p-8"> <div className="from-primary/20 to-accent/20 absolute -top-10 -right-14 size-48 rounded-full bg-gradient-to-br blur-2xl" /> <div className="relative space-y-5"> <div className="inline-flex items-center gap-2 rounded-full border border-white/65 bg-white/70 px-3 py-1 text-xs font-medium dark:border-white/15 dark:bg-slate-900/70"> <Orbit className="text-primary size-3.5" /> Global Wire (EN) </div> <div className="space-y-3"> <h1 className="font-display text-4xl leading-[1.08] font-semibold tracking-tight sm:text-5xl"> International News Desk. <span className="headline-gradient">Global context in seconds.</span> </h1> <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed sm:text-base"> English-language headlines from major international publishers. Metadata only and direct source links by design. </p> </div> <div className="flex flex-wrap items-center gap-2"> <ButtonBack /> <div className="rounded-xl border border-white/65 bg-white/70 px-3 py-2 text-xs dark:border-white/10 dark:bg-slate-950/50"> <span className="text-muted-foreground mr-1">Active sources:</span> <span className="font-display text-base">{sources.length}</span> </div> <div className="rounded-xl border border-white/65 bg-white/70 px-3 py-2 text-xs dark:border-white/10 dark:bg-slate-950/50"> <span className="text-muted-foreground mr-1">Articles:</span> <span className="font-display text-base">{feed.total}</span> </div> </div> </div> </section> <section className="reveal-up flex flex-wrap gap-2" style={{ animationDelay: "80ms" }}> {CATEGORIES.map((category) => { const params = new URLSearchParams(); params.set("category", category); params.set("page", "1"); return ( <Link key={category} href={`/international?${params.toString()}`}> <span className="hover:bg-secondary inline-flex cursor-pointer items-center rounded-full border border-white/60 bg-white/70 px-3 py-1.5 text-xs font-medium shadow-sm transition-colors dark:border-white/10 dark:bg-slate-950/45"> <Globe2 className="text-primary mr-1 size-3" /> {EN_CATEGORY_LABELS[category] ?? category} </span> </Link> ); })} </section> <FiltersBar categories={categories} sources={sources} initial={filters} labels={{ searchPlaceholder: "Search in titles", categoryPlaceholder: "Category", sourcePlaceholder: "Source", allCategories: "All categories", allSources: "All sources", applyButton: "Apply filters", resetButton: "Reset", categoryLabels: EN_CATEGORY_LABELS, }} /> <section className="space-y-4"> <h2 className="font-display text-2xl font-semibold tracking-tight">Top Stories</h2> {feed.topStories.length === 0 ? ( <p className="text-muted-foreground">No articles available yet.</p> ) : ( <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3"> {feed.topStories.map((article, index) => ( <ArticleCard key={`intl-top-${article.id}`} article={article} index={index} /> ))} </div> )} </section> <section className="space-y-4"> <h2 className="font-display text-2xl font-semibold tracking-tight">Latest</h2> {feed.latest.length === 0 ? ( <p className="text-muted-foreground">No matches for the current filters.</p> ) : ( <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3"> {feed.latest.map((article, index) => ( <ArticleCard key={`intl-latest-${article.id}`} article={article} index={index} /> ))} </div> )} </section> <PaginationControls page={page} hasNextPage={feed.hasNextPage} basePath="/international" search={filters} labels={{ previous: "Previous", next: "Next", page: "Page", }} /> </div> ); } function ButtonBack() { return ( <Link href="/" className="inline-flex items-center gap-1 rounded-xl border border-white/65 bg-white/70 px-3 py-2 text-xs font-medium shadow-sm transition-colors hover:bg-white dark:border-white/10 dark:bg-slate-950/50 dark:hover:bg-slate-900" > <ArrowLeft className="size-3.5" /> Back to German Front Page </Link> ); } function single(value: string | string[] | undefined): string | undefined { return Array.isArray(value) ? value[0] : value; } function toPositiveNumber(value: string | undefined, fallback: number): number { const parsed = Number(value); if (!Number.isFinite(parsed) || parsed < 1) { return fallback; } return Math.floor(parsed); } EOF
+
+
+Edited file
+page.tsx
++6
+-4
+
+Edited file
+page.tsx
++5
+-5
+
+Edited file
+page.tsx
++9
+-5
+
+Background terminal finished with export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" && npm run lint
+
+
+Die UI-Änderungen sind eingespielt und lint-clean. Ich prüfe jetzt noch mit Tests und Build, damit die neuen Komponenten stabil laufen.
+
+Background terminal finished with export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" && npm run test && npm run build
+
+
+Worked for 4m 49s
+UI/GUI ist deutlich modernisiert und konsistent ausgebaut.
+
+Änderungen:
+
+Neues visuelles Design-System mit besserer Typografie, Farben, Glassmorphism, Hintergrund-Layer und Motion-Klassen in globals.css.
+Header/Navigation komplett aufgewertet (Branding, Icons, pill-style Nav, moderne Fonts Manrope + Space Grotesk) in layout.tsx.
+Startseite als modernes Dashboard mit Hero, Stats, stärkeren Kategorie-Chips und besseren Section-Layouts in page.tsx.
+Internationale Seite visuell gleichwertig ausgebaut (Hero, Stats, moderne Filterführung) in page.tsx.
+Artikelkarten neu gestaltet (stärkeres Bild-Overlay, bessere Meta-Hierarchie, Hover-Lift, gestaffelte Reveal-Animation) in article-card.tsx.
+Filterbar modernisiert (Search-Icon, bessere Inputs/Selects, mobile/desktop Grid, klare CTA-Struktur) in filters-bar.tsx.
+Pagination modernisiert mit Panel-Look und Icon-Buttons in pagination-controls.tsx.
+Card/Button Basiskomponenten optisch veredelt für konsistente UI in card.tsx und button.tsx.
+Quellen-, Kategorie- und Quellen-Detailseiten ebenfalls visuell angehoben inkl. Reveal-Stagger in:
+page.tsx
+page.tsx
+page.tsx
+Validierung:
+
+npm run lint erfolgreich
+npm run test erfolgreich
+npm run build erfolgreich
+use context7
