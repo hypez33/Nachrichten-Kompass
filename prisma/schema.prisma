@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum FetchStatus {
+  SUCCESS
+  FAILED
+  SKIPPED
+}
+
+model Source {
+  id                   String     @id @default(cuid())
+  name                 String     @unique
+  baseUrl              String
+  feedUrl              String
+  language             String     @default("de")
+  categories           String
+  hasComments          Boolean    @default(false)
+  commentUrlPattern    String?
+  enabled              Boolean    @default(true)
+  fetchIntervalMinutes Int        @default(30)
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+  articles             Article[]
+  fetchLogs            FetchLog[]
+
+  @@index([enabled])
+}
+
+model Article {
+  id          String   @id @default(cuid())
+  sourceId    String
+  source      Source   @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  title       String
+  url         String   @unique
+  commentUrl  String?
+  publishedAt DateTime
+  author      String?
+  summary     String?
+  imageUrl    String?
+  category    String?
+  tags        String
+  guidOrHash  String
+  createdAt   DateTime @default(now())
+
+  @@unique([sourceId, guidOrHash])
+  @@index([publishedAt(sort: Desc)])
+  @@index([category, publishedAt(sort: Desc)])
+}
+
+model FetchLog {
+  id            String      @id @default(cuid())
+  sourceId      String
+  source        Source      @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  status        FetchStatus
+  fetchedAt     DateTime    @default(now())
+  itemsFound    Int         @default(0)
+  itemsInserted Int         @default(0)
+  errorMessage  String?
+
+  @@index([sourceId, fetchedAt(sort: Desc)])
+}

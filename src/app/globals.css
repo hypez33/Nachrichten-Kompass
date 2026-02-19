@@ -1,0 +1,142 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 42 45% 98%;
+  --foreground: 210 28% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 210 28% 12%;
+  --primary: 199 92% 36%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 36 40% 92%;
+  --secondary-foreground: 210 23% 16%;
+  --muted: 40 32% 92%;
+  --muted-foreground: 211 15% 36%;
+  --accent: 21 90% 57%;
+  --accent-foreground: 210 40% 98%;
+  --border: 38 22% 84%;
+  --input: 38 22% 84%;
+  --ring: 199 92% 36%;
+  --radius: 0.9rem;
+}
+
+.dark {
+  --background: 218 38% 7%;
+  --foreground: 40 32% 95%;
+  --card: 220 28% 11%;
+  --card-foreground: 40 32% 95%;
+  --primary: 191 98% 52%;
+  --primary-foreground: 220 35% 8%;
+  --secondary: 217 18% 18%;
+  --secondary-foreground: 40 28% 92%;
+  --muted: 217 20% 17%;
+  --muted-foreground: 39 20% 72%;
+  --accent: 23 95% 63%;
+  --accent-foreground: 220 35% 8%;
+  --border: 218 18% 24%;
+  --input: 218 18% 24%;
+  --ring: 191 98% 52%;
+}
+
+* {
+  @apply border-border;
+}
+
+body {
+  @apply bg-background text-foreground min-h-screen;
+  font-family: var(--font-sans), "Segoe UI", sans-serif;
+  background-image:
+    radial-gradient(circle at 12% 12%, rgb(14 165 233 / 0.14), transparent 32%),
+    radial-gradient(circle at 84% 9%, rgb(249 115 22 / 0.14), transparent 30%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(243 240 232 / 0.78));
+}
+
+.dark body {
+  background-image:
+    radial-gradient(circle at 10% 12%, rgb(34 211 238 / 0.17), transparent 30%),
+    radial-gradient(circle at 83% 14%, rgb(251 146 60 / 0.16), transparent 28%),
+    linear-gradient(180deg, rgb(9 16 30 / 0.96), rgb(4 9 19 / 0.98));
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.28;
+  background-image: linear-gradient(
+    120deg,
+    transparent 0%,
+    rgb(255 255 255 / 0.08) 50%,
+    transparent 100%
+  );
+  mix-blend-mode: soft-light;
+  z-index: -1;
+}
+
+.dark body::before {
+  opacity: 0.22;
+  background-image: linear-gradient(
+    120deg,
+    transparent 0%,
+    rgb(34 211 238 / 0.08) 46%,
+    transparent 100%
+  );
+}
+
+.font-display {
+  font-family: var(--font-display), "Trebuchet MS", sans-serif;
+  letter-spacing: -0.03em;
+}
+
+.glass-panel {
+  @apply rounded-2xl border border-white/65 bg-white/70 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/45;
+}
+
+.headline-gradient {
+  background: linear-gradient(110deg, rgb(2 132 199), rgb(249 115 22));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.nav-link {
+  @apply text-muted-foreground hover:text-foreground hover:bg-secondary rounded-full px-3 py-1.5 text-sm font-medium transition-all duration-200;
+}
+
+.reveal-up {
+  animation: reveal-up 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.float-soft {
+  animation: float-soft 8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-up,
+  .float-soft {
+    animation: none !important;
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
